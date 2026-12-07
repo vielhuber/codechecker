@@ -6,3 +6,4 @@
 /.env
 /mcp-server.log
 /.cache/
+/tools/composer.lock
