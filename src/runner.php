@@ -415,7 +415,10 @@ final class runner
             foreach ($iterator as $file) {
                 if (
                     $file instanceof \SplFileInfo &&
-                    !in_array($file->getPathname(), array_filter([$outputFile, $errorOutputFile]), strict: true)
+                    !array_any(
+                        array_filter([$outputFile, $errorOutputFile]),
+                        static fn(string $retained): bool => hash_equals($retained, $file->getPathname())
+                    )
                 ) {
                     $directory = $file->isDir() && !$file->isLink();
                     if ($directory) {

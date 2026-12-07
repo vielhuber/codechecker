@@ -45,6 +45,15 @@ try {
         throw new RuntimeException('An invalid project path was accepted.');
     }
 
+    foreach (['relative/reports', 'https://example.invalid/reports', '/', $temporary . "/bad\0path"] as $root) {
+        $_ENV['CODECHECKER_REPORT_ROOT'] = $root;
+        try {
+            new reports($workspace->root);
+        } catch (exception) {
+            continue;
+        }
+        throw new RuntimeException('An invalid report root was accepted.');
+    }
     $_ENV['CODECHECKER_REPORT_ROOT'] = $temporary . '/reports';
     $store = new reports($workspace->root);
     $saved = $store->save(new report(root: $workspace->root, files: [], results: []));

@@ -27,9 +27,17 @@ final readonly class reports
             }
             $base = $state . '/codechecker';
         }
-        if (!str_starts_with($base, needle: '/') || realpath($base) === '/') {
+        if (!str_starts_with($base, needle: '/') || str_contains($base, "\0") || realpath($base) === '/') {
             throw exception::invalidRoot($base);
         }
+        /**
+         * The operator-configured report root is an absolute local path, never a stream URL.
+         *
+         * @psalm-taint-escape file
+         * @psalm-taint-escape ssrf
+         * @psalm-taint-escape url_component
+         * @psalm-taint-escape url_path
+         */
         $base = rtrim(realpath($base) ?: $base, characters: '/');
         $this->directory = rtrim($base, characters: '/') . '/' . hash('sha256', $root);
     }
