@@ -38,9 +38,11 @@ jobs:
                   COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
                   COMPOSER_MAX_PARALLEL_HTTP: '4'
               run: |
+                  test -f composer.lock
                   composer install --no-interaction --no-progress
+                  test -f tools/composer.lock
                   composer install --working-dir=tools --no-interaction --no-progress
-                  npm install --no-audit --no-fund
+                  npm ci --no-audit --no-fund
                   tools/vendor/bin/mago --version
 
             - name: Package validation
