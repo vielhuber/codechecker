@@ -4,6 +4,7 @@ declare(strict_types=1);
 use vielhuber\codechecker\exception;
 use vielhuber\codechecker\report;
 use vielhuber\codechecker\reports;
+use vielhuber\codechecker\result;
 use vielhuber\codechecker\runner;
 use vielhuber\codechecker\status;
 use vielhuber\codechecker\tool;
@@ -56,6 +57,21 @@ try {
     }
     $_ENV['CODECHECKER_REPORT_ROOT'] = $temporary . '/reports';
     $store = new reports($workspace->root);
+    $diagnostics = [];
+    foreach (['safe.php', 'link.php', '../outside.php', 'missing.php'] as $path) {
+        $diagnostics[] = ['file_path' => $path, 'line_from' => 1, 'message' => 'Fixture'];
+    }
+    $analysis = new result(
+        tool: tool::Psalm,
+        status: status::Findings,
+        scope: '.',
+        output: json_encode($diagnostics, JSON_THROW_ON_ERROR)
+    );
+    $summary = $store->save(new report(root: $workspace->root, files: [], results: [$analysis]));
+    if (array_column($summary['findings'], 'precise') !== [true, false, false, false]) {
+        throw new RuntimeException('Only a readable source inside the project may contribute a line to the report.');
+    }
+
     $saved = $store->save(new report(root: $workspace->root, files: [], results: []));
     $data = $store->read($saved['reportId']);
     $invalidId = $saved['reportId'] . "\n";

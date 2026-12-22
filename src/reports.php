@@ -77,6 +77,7 @@ final readonly class reports
                 static fn(result $result): array => $result->jsonSerialize(),
                 $report->results
             );
+            $workspace = new workspace($this->root);
             $sources = [];
             $sourceLines = [];
             $configurations = [];
@@ -294,12 +295,12 @@ final readonly class reports
                         : strtolower($severity);
                     $source = '';
                     if ($file !== '') {
-                        $resolved = realpath(str_starts_with($file, '/') ? $file : $this->root . '/' . $file);
-                        if (
-                            $resolved !== false &&
-                            str_starts_with($resolved, $this->root . '/') &&
-                            is_file($resolved)
-                        ) {
+                        try {
+                            $resolved = $workspace->resolve($file);
+                        } catch (exception) {
+                            $resolved = null;
+                        }
+                        if ($resolved !== null && is_file($resolved)) {
                             $file = substr($resolved, strlen($this->root) + 1);
                             if ($line > 0) {
                                 $sourceLines[$resolved] ??= file($resolved, FILE_IGNORE_NEW_LINES) ?: [];
