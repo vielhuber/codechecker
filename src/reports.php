@@ -82,6 +82,7 @@ final readonly class reports
             $sourceLines = [];
             $configurations = [];
             foreach ($report->files as $file) {
+                $workspace->requireSourceFile($file);
                 $sources[$file] = hash_file('sha256', $file);
                 if ($sources[$file] === false) {
                     throw exception::outputStorageFailed();

@@ -286,6 +286,9 @@ final class runner
             ) {
                 $arguments[] = '--config=' . $configurationDirectory . '/eslint.config.mjs';
             }
+            foreach ($targets as $target) {
+                $workspace->requireSourceFile($target);
+            }
             $command = [$tool === tool::Vnu ? 'java' : $binary, ...$arguments, ...$targets];
             $process = new Process(
                 $command,

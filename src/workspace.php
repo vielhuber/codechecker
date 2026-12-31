@@ -62,6 +62,15 @@ final readonly class workspace
         return $resolved;
     }
 
+    /** Recheck a canonical selection because a previous tool may have outlived the file. */
+    public function requireSourceFile(string $file): void
+    {
+        clearstatcache(true);
+        if ($this->resolve($file) !== $file || !is_file($file) || !is_readable($file)) {
+            throw exception::invalidPath($file);
+        }
+    }
+
     /**
      * Deduplicate overlapping inputs without following directory symlinks.
      *
@@ -154,6 +163,7 @@ final readonly class workspace
                 if ($binary === null) {
                     throw exception::formatterConfigurationFailed('Prettier is not installed.');
                 }
+                $this->requireSourceFile($file);
                 $process = new Process(
                     ['node', __DIR__ . '/php-formatter.mjs', $binary, $file],
                     $this->root,
