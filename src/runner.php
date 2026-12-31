@@ -17,11 +17,16 @@ final class runner
      *
      * @param list<string> $files
      */
-    public function run(tool $tool, workspace $workspace, array $files, int $timeout): result
-    {
+    public function run(
+        tool $tool,
+        workspace $workspace,
+        array $files,
+        int $timeout,
+        ?tool $phpFormatter = null
+    ): result {
         $scope = $tool->projectWide() ? 'project' : 'files';
         if (in_array($tool, [tool::MagoFormat, tool::PhpCsFixer], strict: true)) {
-            $formatter = $workspace->phpFormatter($files[0], $timeout);
+            $formatter = $phpFormatter ?? $workspace->phpFormatter($files[0], $timeout);
             if ($formatter !== $tool) {
                 return new result(
                     tool: $tool,
@@ -146,7 +151,7 @@ final class runner
                     '--max-diagnostics=none',
                     '--error-on-warnings'
                 ],
-                tool::Prettier => ['--check'],
+                tool::Prettier => [__DIR__ . '/php-formatter.mjs', $binary, '--check'],
                 tool::TypeScript => ['--pretty', 'false'],
                 tool::Oxlint => ['--format=json', '--deny-warnings', '--threads=2']
             };
@@ -289,7 +294,12 @@ final class runner
             foreach ($targets as $target) {
                 $workspace->requireSourceFile($target);
             }
-            $command = [$tool === tool::Vnu ? 'java' : $binary, ...$arguments, ...$targets];
+            $executable = match ($tool) {
+                tool::Vnu => 'java',
+                tool::Prettier => 'node',
+                default => $binary
+            };
+            $command = [$executable, ...$arguments, ...$targets];
             $process = new Process(
                 $command,
                 $workspace->root,

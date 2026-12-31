@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace vielhuber\codechecker;
 
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Exception\RuntimeException as ProcessException;
 use vielhuber\simplemcp\Attributes\McpTool;
 use vielhuber\simplemcp\Attributes\Schema;
 
@@ -381,12 +383,17 @@ final readonly class codechecker
         );
         $formatRequested =
             in_array(tool::MagoFormat, $tools, strict: true) || in_array(tool::PhpCsFixer, $tools, strict: true);
-        $phpFormatter =
-            $phpFiles !== [] && ($formatRequested || in_array(tool::Prettier, $tools, strict: true))
-                ? $workspace->phpFormatter($phpFiles[0], $timeout)
-                : tool::PhpCsFixer;
-        if ($phpFiles !== [] && $formatRequested) {
-            $tools[] = $phpFormatter;
+        $phpFormatter = null;
+        $formatterError = null;
+        if ($phpFiles !== [] && ($formatRequested || in_array(tool::Prettier, $tools, strict: true))) {
+            try {
+                $phpFormatter = $workspace->phpFormatter($phpFiles[0], $timeout);
+                if ($formatRequested) {
+                    $tools[] = $phpFormatter;
+                }
+            } catch (exception | ProcessException $error) {
+                $formatterError = $error;
+            }
         }
         $projectFiles = [];
         $runner = new runner();
@@ -409,6 +416,21 @@ final readonly class codechecker
                 )
             );
             $scope = $tool->projectWide() ? 'project' : 'files';
+            if (
+                $formatterError !== null &&
+                in_array($tool, [tool::MagoFormat, tool::PhpCsFixer, tool::Prettier], strict: true)
+            ) {
+                $results[] = new result(
+                    tool: $tool,
+                    status: $formatterError instanceof ProcessTimedOutException ? status::Timeout : status::Error,
+                    scope: $scope,
+                    files: $phpFiles,
+                    errorOutput: $formatterError->getMessage()
+                );
+                if ($tool !== tool::Prettier || $trigger === []) {
+                    continue;
+                }
+            }
             if ($trigger === []) {
                 $results[] = new result(tool: $tool, status: status::NotApplicable, scope: $scope);
                 continue;
@@ -430,7 +452,13 @@ final readonly class codechecker
                 $tool->projectWide() ? [$files] : array_chunk($files, $tool === tool::PhpSyntax ? 1 : 100)
                 as $batch
             ) {
-                $results[] = $runner->run(tool: $tool, workspace: $workspace, files: $batch, timeout: $timeout);
+                $results[] = $runner->run(
+                    tool: $tool,
+                    workspace: $workspace,
+                    files: $batch,
+                    timeout: $timeout,
+                    phpFormatter: $phpFormatter
+                );
             }
         }
         return new report(root: $workspace->root, files: $selected, results: $results);

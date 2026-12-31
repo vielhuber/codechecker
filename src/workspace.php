@@ -165,7 +165,7 @@ final readonly class workspace
                 }
                 $this->requireSourceFile($file);
                 $process = new Process(
-                    ['node', __DIR__ . '/php-formatter.mjs', $binary, $file],
+                    ['node', __DIR__ . '/php-formatter.mjs', $binary, '--parser', $file],
                     $this->root,
                     timeout: $timeout
                 );
